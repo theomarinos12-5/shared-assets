@@ -1,0 +1,176 @@
+{
+  /* ----- METADATA ----- */
+  "id":          "urn:agsem:concept:CropProtectionOperation",
+  "label":       "Crop Protection Operation",
+  "definition":  "A field operation in which one or more crop-protection products (herbicides, fungicides, insecticides, biologicals, etc.) are applied to a crop or fallow area.",
+  "synonyms":    ["Spray-event", "Pesticide application", "CPP application"],
+  "version":     "1.0.0",
+  "status":      "stable",
+  "steward":     { "name": "Operational Data Council", "email": "odc@agco.com" },
+  "domain":      ["Field Operations", "Crop Protection"],
+
+  /* ----- SCHEMA (machine-checkable, JSON-Schema fragment) ----- */
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id":     "https://agsem.org/schema/crop-protection-operation.json",
+    "type":    "object",
+    "required": [
+      "operationId", "fieldId", "cropId", "treatment",
+      "applicationMethod", "startTime"
+    ],
+    "properties": {
+      "operationId": {
+        "type":    "string",
+        "pattern": "^[A-Z]{2}-CP-[0-9]{8}-[0-9]{4}$",
+        "description": "Globally-unique ID (e.g. US-CP-20250620-0047)"
+      },
+      "fieldId": { "type": "string", "format": "uri" },
+      "cropId":  {
+        "type":   "string",
+        "format": "uri",
+        "examples": ["urn:usda:plants:ZEA_MAIZE"]
+      },
+
+      /* ---- nested object: treatment ---- */
+      "treatment": {
+        "type":       "object",
+        "required":   ["productGtin", "productForm", "rate"],
+        "properties": {
+          "productGtin": {
+            "type":    "string",
+            "pattern": "^\\d{14}$",
+            "description": "GS1-14 GTIN"
+          },
+          "activeIngredient": { "type": "string" },
+          "productForm": { "type": "string", "enum": ["Liquid", "Dry", "Gas"] },
+          "modeOfAction":    { "type": "string", "examples": ["EPSPS inhibitor"] },
+
+          "rate": {
+            "type":       "object",
+            "required":   ["value", "unit"],
+            "properties": {
+              "value": { "type": "number", "minimum": 0 },
+              "unit":  { "type": "string" }
+            }
+          }
+        }
+      },
+
+      "applicationMethod": {
+        "type": "string",
+        "enum": ["Broadcast", "Banded", "Spot", "Aerial"]
+      },
+      "equipment": {
+        "type": "object",
+        "properties": {
+          "iso11783TaskControllerId": { "type": "string" },
+          "boomWidth_m":             { "type": "number", "minimum": 0 }
+        }
+      },
+      "operatorId": { "type": "string" },
+
+      /* ---- timing & area ---- */
+      "startTime": { "type": "string", "format": "date-time" },
+      "endTime":   { "type": "string", "format": "date-time" },
+      "areaTreated": {
+        "type":       "object",
+        "required":   ["value", "unit"],
+        "properties": {
+          "value": { "type": "number", "minimum": 0 },
+          "unit":  { "const": "ha" }
+        }
+      },
+      "totalProductUsed": {
+        "type":       "object",
+        "required":   ["value", "unit"],
+        "properties": {
+          "value": { "type": "number", "minimum": 0 },
+          "unit":  { "type": "string" }     // e.g. "L" or "kg"
+        }
+      },
+
+      /* ---- optional context ---- */
+      "weather": {
+        "type":       "object",
+        "properties": {
+          "windSpeed_kmh":   { "type": "number", "minimum": 0 },
+          "temperature_C":   { "type": "number" },
+          "relativeHumidity":{ "type": "number", "minimum": 0, "maximum": 100 }
+        }
+      }
+    },
+
+    /* ---- inline validation rules (JSON-Schema “if/then”) ---- */
+    "allOf": [
+      {
+        "if":  { "properties": { "treatment": { "properties": { "productForm": { "const": "Dry" } } } } },
+        "then":{ "properties": { "treatment": { "properties": { "rate": { "properties": { "unit": { "enum": ["kg/ha", "lb/ac"] } } } } } } }
+      },
+      {
+        "if":  { "properties": { "treatment": { "properties": { "productForm": { "const": "Liquid" } } } } },
+        "then":{ "properties": { "treatment": { "properties": { "rate": { "properties": { "unit": { "enum": ["L/ha", "gal/ac"] } } } } } } }
+      }
+    ]
+  },
+
+  /* ----- HUMAN-ORIENTED NOTES ----- */
+  "businessRules": [
+    "Wind speed must be ≤ 15 km/h for legal application.",
+    "Operator must hold an up-to-date applicator licence.",
+    "If temperature < 5 °C or > 35 °C, generate a WARNING—not a hard error."
+  ],
+
+  /* ----- CROSS-SYSTEM MAPPINGS ----- */
+  "mappings": {
+    "AgGateway:ADAPT":         "CropProtectionOperation",
+    "ISO11783:OperationTech":  "Spraying",
+    "JohnDeere:WorkRecord":    "OperationType='SPRAY'"
+  },
+
+  /* ----- RELATIONSHIPS (light graph) ----- */
+  "relationships": {
+    "broader":  "urn:agsem:concept:FieldOperation",
+    "narrower": ["urn:agsem:concept:HerbicideApplication",
+                 "urn:agsem:concept:FungicideApplication"],
+    "related":  ["urn:agsem:concept:CropProtectionProduct",
+                 "urn:agsem:concept:WeatherObservation"]
+  },
+
+  /* ----- EXEMPLAR PAYLOAD ----- */
+  "example": {
+    "operationId":        "US-CP-20250620-0047",
+    "fieldId":            "urn:field:US-KS-0987",
+    "cropId":             "urn:usda:plants:ZEAMX",
+    "treatment": {
+      "productGtin":      "00884412003819",
+      "activeIngredient": "Glyphosate",
+      "productForm":      "Liquid",
+      "modeOfAction":     "EPSPS inhibitor",
+      "rate": { "value": 2.34, "unit": "L/ha" }
+    },
+    "applicationMethod":  "Broadcast",
+    "equipment": {
+      "iso11783TaskControllerId": "SPRY001",
+      "boomWidth_m": 30.5
+    },
+    "operatorId":         "urn:staff:4893",
+    "startTime":          "2025-06-20T09:15:00-05:00",
+    "endTime":            "2025-06-20T11:05:00-05:00",
+    "weather": {
+      "windSpeed_kmh":   9.0,
+      "temperature_C":   24.1,
+      "relativeHumidity": 62
+    },
+    "areaTreated":        { "value": 48.6, "unit": "ha" },
+    "totalProductUsed":   { "value": 114.0, "unit": "L" }
+  },
+
+  /* ----- QUALITY CHECKS THE CARD CAN DRIVE ----- */
+  "qualityChecks": [
+    "Reject if windSpeed_kmh > 15",
+    "Warn if temperature_C outside 5–35",
+    "Reject if operatorId not on licence registry"
+  ],
+
+  "lastUpdated": "2025-06-21"
+}

@@ -1,0 +1,99 @@
+{
+  "@context": "https://example.org/contexts/concept-card.jsonld",
+  "@id": "urn:uuid:123e4567-e89b-12d3-a456-426614174000",
+  "type": "ConceptCard",
+  "metadata": {
+    "conceptId": "harvest_operation_7890",
+    "label": "Harvest Operation",
+    "version": "v1.1",
+    "dataSteward": {
+      "name": "Theo Marinos",
+      "email": "theo.marinos@twelvefive.com"
+    },
+    "lastUpdated": "2025-08-01T10:00:00Z"
+  },
+  "schema": {
+    "fields": [
+      {
+        "name": "operationId",
+        "type": "string",
+        "description": "Unique identifier for this harvest event"
+      },
+      {
+        "name": "cropId",
+        "type": "integer",
+        "description": "Reference to the CropInstance being harvested"
+      },
+      {
+        "name": "harvestDate",
+        "type": "string",
+        "format": "date-time",
+        "description": "Timestamp when harvest completed"
+      },
+      {
+        "name": "yieldKgPerHa",
+        "type": "number",
+        "unit": "kg/ha",
+        "description": "Harvested mass normalized per hectare"
+      }
+    ]
+  },
+  "rulesAndConstraints": [
+    {
+      "ruleId": "RC-001",
+      "description": "yieldKgPerHa must be ≥ 0",
+      "validation": "yieldKgPerHa >= 0"
+    },
+    {
+      "ruleId": "RC-002",
+      "description": "harvestDate cannot precede sowingDate",
+      "validation": "harvestDate >= sowingDate"
+    }
+  ],
+  "relationships": [
+    {
+      "relation": "occursOn",
+      "target": "Field",
+      "description": "Harvest takes place on a Field boundary"
+    },
+    {
+      "relation": "harvestsCrop",
+      "target": "CropInstance",
+      "description": "Links to the specific crop instance being harvested"
+    }
+  ],
+  "examplePayloads": {
+    "good": {
+      "operationId": "op-20250705-001",
+      "cropId": 4567,
+      "harvestDate": "2025-07-05T08:30:00Z",
+      "yieldKgPerHa": 7200.5
+    },
+    "bad": {
+      "operationId": "",
+      "cropId": "wheat",
+      "harvestDate": "2025/07/05",
+      "yieldKgPerHa": -150
+    }
+  },
+  "qualityChecks": [
+    {
+      "checkId": "QC-001",
+      "type": "SQL",
+      "query": "SELECT * FROM harvest_operations WHERE yieldKgPerHa < 0",
+      "expected": "0 rows"
+    },
+    {
+      "checkId": "QC-002",
+      "type": "unit-test",
+      "description": "Verify harvestDate ≥ sowingDate",
+      "codeSnippet": "assert record.harvestDate >= record.sowingDate"
+    }
+  ],
+  "glossary": {
+    "harvest": "harvest_operation_7890",
+    "reaping": "harvest_operation_7890",
+    "crop gathering": "harvest_operation_7890",
+    "yield collection": "harvest_operation_7890"
+  }
+}
